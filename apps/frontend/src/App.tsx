@@ -1,55 +1,40 @@
-import { useSupabase } from "./hooks/useSupabase";
+import axios from "axios";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { useState} from "react";
 import { useUser } from "./hooks/useUser";
 
 function App() {
-  const { claims } = useUser();
-  const supabase = useSupabase();
-
-  return (
-    <div style={{ padding: "40px", fontFamily: "sans-serif" }}>
-      {!claims && window.solflare && (
-        <button
-          onClick={async () => {
-            const { error } = await supabase.auth.signInWithWeb3({
-              chain: "solana",
-              statement: "I confirm I want to signin to prediction market v2",
-              wallet: window.solflare,
-            });
-
-            if (error) {
-              console.error(error);
-            }
-          }}
-        >
-          Sign in with Solflare
-        </button>
-      )}
-
-      {claims && (
-        <>
-          <button
-            onClick={async () => {
-              await supabase.auth.signOut();
-            }}
-          >
-            Logout
-          </button>
-
-          <h2>Wallet</h2>
-
-          <p>
-            <strong>Address:</strong>{" "}
-            {claims.user_metadata.custom_claims.address}
-          </p>
-
-          <p>
-            <strong>Chain:</strong>{" "}
-            {claims.user_metadata.custom_claims.chain}
-          </p>
-        </>
-      )}
-    </div>
-  );
+  const [supabase, setSupabase] = useState(createClient("https://qlryqdawrguvmqpwjqwn.supabase.co", "sb_publishable_j1jwO8QTA0YOyHzDj7WrPQ_QVIuomG1"));
+  return <AppWrapper supabase={supabase} />;
 }
+function AppWrapper({supabase}: {supabase: SupabaseClient}) {
+  const { claims} = useUser(supabase);
+
+  return <div>
+    {window.solflare && !claims && <button onClick={async () => {
+       await supabase.auth.signInWithWeb3({
+        chain: "solana",
+        statement: "I confirm I want to signin to prediction market v2",
+        wallet: window.solflare,
+      });
+    }}>Signin with Solflare</button>}
+
+    <button onClick={async () => {
+      await supabase.auth.signOut();
+    }}>Logout</button>
+          <button onClick={async () => {
+         await supabase.auth.getSession().then(r =>  {
+          console.log(r.data.session?.access_token);
+         axios.post("http://localhost:3000/buy", {
+
+         }, {
+             headers: {
+                Authorization: r.data.session?.access_token
+             }
+         } )
+        })
+      }}>Click here to buy</button>
+  </div>
+};
 
 export default App;
