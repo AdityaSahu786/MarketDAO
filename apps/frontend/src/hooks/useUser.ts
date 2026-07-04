@@ -1,27 +1,29 @@
 import { useEffect, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-const supabase = createClient('https://qlryqdawrguvmqpwjqwn.supabase.co', 'sb_publishable_j1jwO8QTA0YOyHzDj7WrPQ_QVIuomG1')
+import { useSupabase } from "./useSupabase";
 
 export function useUser() {
-    const [claims, setClaims] = useState(null);
+  const [claims, setClaims] = useState<any>(null);
+  const supabase = useSupabase();
 
-    useEffect(() => {
-        supabase.auth.getClaims().then(({ data: { claims}}) => {
-            setClaims(claims);
-        });
-
-        const {
-            data: { subscription },
-        } = supabase.auth.onAuthStateChange(() => {
-            supabase.auth.getClaims().then(({ data: { claims }}) => {
-                setClaims(claims)
-            })
-        })
-
-        return () => subscription.unsubscribe();
-        }, [])
-
-        return {
-            claims
-        }
+  useEffect(() => {
+    async function loadClaims() {
+      const { data } = await supabase.auth.getClaims();
+      setClaims(data?.claims ?? null);
     }
+
+    loadClaims();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async () => {
+      const { data } = await supabase.auth.getClaims();
+      setClaims(data?.claims ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  return {
+    claims,
+  };
+}
