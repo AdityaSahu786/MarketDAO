@@ -9,5 +9,8 @@
   "peerDependencies": {
     "typescript": "^5",
     "db": "*"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
   }
 }
