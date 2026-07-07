@@ -1,159 +1,125 @@
-# Turborepo starter
+# 🔮 Polymarket Clone - Solana Web3 Prediction Market
 
-This Turborepo starter is maintained by the Turborepo core team.
+A high-performance, decentralized prediction market platform built using a modern TypeScript monorepo architecture. Users can connect their Solana wallet (Solflare), onramp mock USD, split/merge positions, and trade on live prediction markets with automated orderbook matching.
 
-## Using this example
+---
 
-Run the following command:
+## 📷 Application Preview
 
-```sh
-npx create-turbo@latest
+### 1. Welcome & Wallet Sign In
+Users are greeted with a premium dark-mode interface prompting them to sign in using their Solana wallet.
+![Landing Page](./assets/1-landing-page.png)
+
+### 2. Secure Web3 Authentication
+Authentication is handled via a secure cryptographic message signature using the Solflare wallet.
+![Solflare Authentication](./assets/2-solflare-approve.png)
+
+### 3. Active Prediction Markets
+Once authenticated, users can browse and trade live prediction markets. This page displays active order count and quick action buttons for YES/NO positions.
+![Prediction Markets](./assets/3-markets-dashboard.png)
+
+### 4. Mock USD Onramp & Offramp
+Simulate deposition and withdrawal of funds to trade inside the markets.
+![Balance Management](./assets/4-balance-onramp.png)
+
+---
+
+## 🛠️ Architecture & Monorepo Structure
+
+This project is structured as a **Turborepo** monorepo using **Bun workspaces** for blazing-fast builds and dependency management.
+
+```
+├── apps/
+│   ├── frontend/      # Vite + React (TypeScript) SPA Client
+│   └── backend/       # Express server handling matching engine logic & endpoints
+├── packages/
+│   ├── db/            # Database package containing Prisma Client & Schema
+│   ├── ui/            # Shared React UI components
+│   ├── eslint-config/ # Global ESLint rules
+│   └── typescript-config/ # Global tsconfig rules
 ```
 
-## What's inside?
+---
 
-This Turborepo includes the following packages/apps:
+## 💻 Tech Stack
 
-### Apps and Packages
+* **Frontend**: React 19, Vite, TypeScript, Vanilla CSS (Premium Dark Mode)
+* **Backend**: Express, TypeScript, Bun runtime
+* **Database**: PostgreSQL, Prisma ORM, `@prisma/adapter-pg`
+* **Authentication**: Solana Web3 Auth via Supabase Custom Claims
+* **Build System**: Turborepo, Bun Workspaces
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+---
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+## 🚀 Getting Started
 
-### Utilities
+### 📋 Prerequisites
+* [Bun](https://bun.sh/) runtime installed.
+* [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed & running.
+* [Solflare Browser Extension](https://solflare.com/) installed on your browser.
 
-This Turborepo has some additional tools already setup for you:
+### ⚙️ Local Setup Instructions
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+1. **Clone the repository**:
+   ```bash
+   git clone <your-repo-url>
+   cd prediction-market-yt
+   ```
 
-### Build
+2. **Install Dependencies**:
+   ```bash
+   bun install
+   ```
 
-To build all apps and packages, run the following command:
+3. **Start the Local Database**:
+   Make sure Docker Desktop is open, then start your local PostgreSQL container (or configure your own postgres connection string in `packages/db/.env` and `apps/backend/.env`).
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+4. **Sync Schema and Seed Data**:
+   Migrate the database schema to your local Postgres instance:
+   ```bash
+   # In packages/db
+   bun x prisma db push
+   bun x prisma generate
+   ```
+   Seed the database with sample prediction markets:
+   ```bash
+   bun run seed.ts
+   ```
 
-```sh
-cd my-turborepo
-turbo build
+5. **Start the Development Servers**:
+   From the project root, start both the frontend and backend servers simultaneously:
+   ```bash
+   bun run dev
+   ```
+
+   * **Frontend Application**: `http://localhost:5173`
+   * **Backend API**: `http://localhost:3000`
+
+---
+
+## 🌐 Production Deployment Guide
+
+### 💾 1. Hosted Database
+Extract your PostgreSQL connection string from your hosted provider (e.g., **Supabase** or **Neon**). Use the **Transaction Pooler** connection string (usually port `6543`) for production services.
+
+Run migrations and seed the live database:
+```bash
+DATABASE_URL="your-production-connection-string" bun --filter=db exec prisma db push
+DATABASE_URL="your-production-connection-string" bun --filter=db run seed.ts
 ```
 
-Without global `turbo`, use your package manager:
+### 🧠 2. Express Backend
+Deploy `apps/backend` to **Railway**, **Render**, or **Fly.io**:
+* **Build Command**: `bun install`
+* **Start Command**: `bun run index.ts`
+* **Environment Variables**:
+  * `DATABASE_URL`: *(Your production database connection string)*
+  * `SUPABASE_SECRET_KEY`: *(Your Supabase service key)*
 
-```sh
-cd my-turborepo
-npx turbo build
-bun dlx turbo build
-bun exec turbo build
-```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+### 🎨 3. Vite Frontend
+Deploy `apps/frontend` to **Vercel** or **Netlify**:
+* **Root Directory**: `apps/frontend`
+* **Build Command**: `npm run build` (or `bun run build`)
+* **Output Directory**: `dist`
+* **Environment Variables**:
+  * `VITE_API_URL`: *(Your hosted backend URL)*
