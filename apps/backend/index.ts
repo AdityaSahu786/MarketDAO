@@ -611,85 +611,98 @@ app.post("/split", middleware, async (req, res) => {
     }
     const marketId = data?.marketId;
 
-    await prisma.$transaction(async tx => {
-        const userResponse = await tx.$queryRaw<{id: string, address: string, usdBalance: number}[]>`SELECT * FROM "User" WHERE id=${userId} FOR UPDATE;`;
-        const user = userResponse[0];
-        if (!user) {
-            throw new Error("User not found");
-        }
-        
-        if (user.usdBalance < data.amount) {
+    try {
+        await prisma.$transaction(async tx => {
+            const userResponse = await tx.$queryRaw<{id: string, address: string, usdBalance: number}[]>`SELECT * FROM "User" WHERE id=${userId} FOR UPDATE;`;
+            const user = userResponse[0];
+            if (!user) {
+                throw new Error("User not found");
+            }
+            
+            if (user.usdBalance < data.amount) {
+                throw new Error("Insufficient USD balance");
+            }
+
+            await tx.user.update({
+                where: {
+                    id: userId
+                },
+                data: {
+                    usdBalance: {
+                        decrement: data.amount
+                    }
+                }
+            })
+
+            await tx.position.upsert({
+                where: {
+                    userId_marketId_type: {
+                        marketId,
+                        userId,
+                        type: "Yes"
+                    }
+                },
+                create: {
+                    marketId,
+                    userId,
+                    type: "Yes",
+                    qty: data.amount
+                },
+                update: {
+                    qty: {
+                        increment: data.amount
+                    }
+                }
+                
+            })
+
+            await tx.position.upsert({
+                where: {
+                    userId_marketId_type: {
+                        marketId,
+                        userId,
+                        type: "No"
+                    }
+                },
+                create: {
+                    marketId,
+                    userId,
+                    type: "No",
+                    qty: data.amount
+                },
+                update: {
+                    qty: {
+                        increment: data.amount
+                    }
+                }
+                
+            })
+
+            await tx.orderHistory.create({
+                data: {
+                    orderType: "Split",
+                    userId,
+                    price: 0,
+                    qty: data.amount,
+                    marketId: data.marketId
+                }
+            })
+        })
+        res.json({
+            message: "Split successful"
+        })
+    } catch (error: any) {
+        console.error("Error splitting:", error);
+        if (error.message === "Insufficient USD balance") {
             res.status(403).json({
                 message: "sorry you are not allowed to do this"
             })
-            return
+        } else {
+            res.status(500).json({
+                message: "Error splitting"
+            })
         }
-
-        await tx.user.update({
-            where: {
-                id: userId
-            },
-            data: {
-                usdBalance: {
-                    decrement: data.amount
-                }
-            }
-        })
-
-        await tx.position.upsert({
-            where: {
-                userId_marketId_type: {
-                    marketId,
-                    userId,
-                    type: "Yes"
-                }
-            },
-            create: {
-                marketId,
-                userId,
-                type: "Yes",
-                qty: data.amount
-            },
-            update: {
-                qty: {
-                    increment: data.amount
-                }
-            }
-            
-        })
-
-        await tx.position.upsert({
-            where: {
-                userId_marketId_type: {
-                    marketId,
-                    userId,
-                    type: "No"
-                }
-            },
-            create: {
-                marketId,
-                userId,
-                type: "No",
-                qty: data.amount
-            },
-            update: {
-                qty: {
-                    increment: data.amount
-                }
-            }
-            
-        })
-
-        await tx.orderHistory.create({
-            data: {
-                orderType: "Split",
-                userId,
-                price: 0,
-                qty: data.amount,
-                marketId: data.marketId
-            }
-        })
-    })
+    }
 })
 
 app.post("/merge", middleware, async (req, res) => {
